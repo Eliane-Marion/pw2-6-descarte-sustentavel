@@ -43,9 +43,51 @@ public class DescarteEletronicoController {
     // Cadastrar um novo descarte
     @PostMapping
     public ResponseEntity<DescarteEletronico> cadastrar(@RequestBody DescarteEletronico descarte) {
+        descarte.setPontosGerados(0);
+        descarte.setValidado(false);
+
         DescarteEletronico novoDescarte = repository.save(descarte);
 
         return ResponseEntity.status(HttpStatus.CREATED).body(novoDescarte);
+    }
+
+    // Computar pontos do descarte
+    @PostMapping("/{id}/computar-pontos")
+    public ResponseEntity<DescarteEletronico> computarPontos(@PathVariable Long id) {
+        Optional<DescarteEletronico> resultado = repository.findById(id);
+
+        if (resultado.isPresent()) {
+            DescarteEletronico descarte = resultado.get();
+
+            if (descarte.getValidado() == true) {
+                return ResponseEntity.badRequest().build();
+            }
+
+            if (descarte.getPesoGramas() <= 0) {
+                return ResponseEntity.badRequest().build();
+            }
+
+            int fator = 2;
+
+            if (descarte.getTipoItem().equals("BATERIA")) {
+                fator = 5;
+            } else if (descarte.getTipoItem().equals("PLACA")) {
+                fator = 4;
+            } else if (descarte.getTipoItem().equals("CELULAR_ANTIGO")) {
+                fator = 10;
+            }
+
+            int pontos = (int) ((descarte.getPesoGramas() / 100.0) * fator);
+
+            descarte.setPontosGerados(pontos);
+            descarte.setValidado(true);
+
+            DescarteEletronico atualizado = repository.save(descarte);
+
+            return ResponseEntity.ok(atualizado);
+        }
+
+        return ResponseEntity.notFound().build();
     }
 
     // Excluir descarte pelo ID
