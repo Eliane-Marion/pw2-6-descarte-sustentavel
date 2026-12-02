@@ -6,6 +6,8 @@ import br.com.etechoracio.descartesustentavel.repository.DescarteEletronicoRepos
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import jakarta.validation.Valid;
+
 
 import java.util.List;
 import java.util.Optional;
@@ -42,7 +44,7 @@ public class DescarteEletronicoController {
 
     // Cadastrar um novo descarte
     @PostMapping
-    public ResponseEntity<DescarteEletronico> cadastrar(@RequestBody DescarteEletronico descarte) {
+    public ResponseEntity<DescarteEletronico> cadastrar(@Valid @RequestBody DescarteEletronico descarte) {
         descarte.setPontosGerados(0);
         descarte.setValidado(false);
 
@@ -94,12 +96,13 @@ public class DescarteEletronicoController {
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> excluir(@PathVariable Long id) {
 
-        if (!repository.existsById(id)) {
-            return ResponseEntity.notFound().build();
+        if (descarte.getValidado() == true) {
+            return ResponseEntity.status(HttpStatus.CONFLICT).build();
         }
 
         repository.deleteById(id);
 
         return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
     }
+
 }

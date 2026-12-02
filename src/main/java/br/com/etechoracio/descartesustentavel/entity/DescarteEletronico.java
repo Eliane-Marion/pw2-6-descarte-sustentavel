@@ -1,5 +1,6 @@
 package br.com.etechoracio.descartesustentavel.entity;
 
+import jakarta.validation.constraints.*;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
@@ -15,12 +16,17 @@ public class DescarteEletronico {
     @Column(name = "ID_DESCARTE")
     private Long id;
 
+    @NotBlank
     @Column(name = "TX_MATRICULA_ALUNO")
     private String matriculaAluno;
 
+    @NotBlank
     @Column(name = "TX_TIPO_ITEM")
     private String tipoItem;
 
+    @NotNull
+    @Min(1)
+    @Max(100000)
     @Column(name = "NR_PESO_GRAMAS")
     private Double pesoGramas;
 
