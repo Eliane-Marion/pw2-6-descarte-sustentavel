@@ -1,3 +1,6 @@
+#João Henrique de Sousa Santos 251149
+#Pedro Henrique Bertolino Arleo 251148
+
 # Guia de Projetos Práticos: Spring Boot API REST com Microsoft SQL Server (1 Entidade)
 
 **Duração Total:** 8 Horas (4 encontros de 2 horas)  
