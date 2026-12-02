@@ -26,45 +26,65 @@ public class DescarteEletronicoController {
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<DescarteEletronico> buscarPorId(@PathVariable Long id) {
+    public ResponseEntity<DescarteEletronico> buscarPorId(
+            @PathVariable Long id) {
+
         Optional<DescarteEletronico> descarte = repository.findById(id);
 
         if (descarte.isPresent()) {
             return ResponseEntity.ok(descarte.get());
+        } else {
+            return ResponseEntity.notFound().build();
         }
-
-        return ResponseEntity.notFound().build();
     }
 
     @PostMapping
     public ResponseEntity<DescarteEletronico> criar(
             @RequestBody DescarteEletronico descarte) {
-        descarte.setPontosGerados(0);
-        descarte.setValidado(false);
 
-        DescarteEletronico novoDescarte = repository.save(descarte);
+        if (descarte.getMatriculaAluno() == null || descarte.getMatriculaAluno().isBlank()) {
+            return ResponseEntity.badRequest().build();
+        } else if (descarte.getTipoItem() == null || descarte.getTipoItem().isBlank()) {
+            return ResponseEntity.badRequest().build();
+        } else if (descarte.getPesoGramas() == null || descarte.getPesoGramas() <= 0) {
+            return ResponseEntity.badRequest().build();
+        } else {
+            descarte.setPontosGerados(0);
+            descarte.setValidado(false);
 
-        return ResponseEntity.status(HttpStatus.CREATED).body(novoDescarte);
+            DescarteEletronico novoDescarte = repository.save(descarte);
+
+            return ResponseEntity.status(HttpStatus.CREATED)
+                    .body(novoDescarte);
+        }
     }
 
     @PutMapping("/{id}")
     public ResponseEntity<DescarteEletronico> atualizar(
             @PathVariable Long id,
             @RequestBody DescarteEletronico dados) {
+
         Optional<DescarteEletronico> resultado = repository.findById(id);
 
         if (resultado.isEmpty()) {
             return ResponseEntity.notFound().build();
+        } else if (dados.getMatriculaAluno() == null || dados.getMatriculaAluno().isBlank()) {
+            return ResponseEntity.badRequest().build();
+        } else if (dados.getTipoItem() == null || dados.getTipoItem().isBlank()) {
+            return ResponseEntity.badRequest().build();
+        } else if (dados.getPesoGramas() == null || dados.getPesoGramas() <= 0) {
+            return ResponseEntity.badRequest().build();
+        } else {
+            DescarteEletronico descarte = resultado.get();
+
+            descarte.setMatriculaAluno(dados.getMatriculaAluno());
+            descarte.setTipoItem(dados.getTipoItem());
+            descarte.setPesoGramas(dados.getPesoGramas());
+
+            DescarteEletronico atualizado = repository.save(descarte);
+
+            return ResponseEntity.ok(atualizado);
         }
-
-        DescarteEletronico descarte = resultado.get();
-        descarte.setMatriculaAluno(dados.getMatriculaAluno());
-        descarte.setTipoItem(dados.getTipoItem());
-        descarte.setPesoGramas(dados.getPesoGramas());
-
-        DescarteEletronico atualizado = repository.save(descarte);
-
-        return ResponseEntity.ok(atualizado);
     }
 
     @DeleteMapping("/{id}")
@@ -73,43 +93,51 @@ public class DescarteEletronicoController {
 
         if (resultado.isEmpty()) {
             return ResponseEntity.notFound().build();
-        }
-        repository.deleteById(id);
+        } else {
+            repository.deleteById(id);
 
-        return ResponseEntity.noContent().build();
+            return ResponseEntity.noContent().build();
+        }
     }
+
     @PostMapping("/{id}/computar-pontos")
     public ResponseEntity<DescarteEletronico> computarPontos(
             @PathVariable Long id) {
+
         Optional<DescarteEletronico> resultado = repository.findById(id);
 
         if (resultado.isEmpty()) {
             return ResponseEntity.notFound().build();
-        }
-
-        DescarteEletronico descarte = resultado.get();
-
-        if (descarte.getValidado()) {
-            return ResponseEntity.status(HttpStatus.CONFLICT).build();
-        }
-
-        int fator = 1;
-
-        if (descarte.getTipoItem().equals("BATERIA")) {
-            fator = 5;
-        } else if (descarte.getTipoItem().equals("PLACA")) {
-            fator = 4;
-        } else if (descarte.getTipoItem().equals("CELULAR_ANTIGO")) {
-            fator = 10;
         } else {
-            fator = 2;
-        }
-        descarte.setPontosGerados(
-                (int) (descarte.getPesoGramas() / 100.0 * fator)
-        );
-        descarte.setValidado(true);
-        repository.save(descarte);
+            DescarteEletronico descarte = resultado.get();
 
-        return ResponseEntity.ok(descarte);
+            if (Boolean.TRUE.equals(descarte.getValidado())) {
+                return ResponseEntity.status(HttpStatus.CONFLICT).build();
+            } else if (descarte.getPesoGramas() == null || descarte.getPesoGramas() <= 0 || descarte.getTipoItem() == null || descarte.getTipoItem().isBlank()) {
+                return ResponseEntity.badRequest().build();
+            } else {
+                int fator = 1;
+
+                if (descarte.getTipoItem().equals("BATERIA")) {
+                    fator = 5;
+                } else if (descarte.getTipoItem().equals("PLACA")) {
+                    fator = 4;
+                } else if (descarte.getTipoItem().equals("CELULAR_ANTIGO")) {
+                    fator = 10;
+                } else {
+                    fator = 2;
+                }
+
+                descarte.setPontosGerados(
+                        (int) (descarte.getPesoGramas() / 100.0 * fator)
+                );
+
+                descarte.setValidado(true);
+
+                repository.save(descarte);
+
+                return ResponseEntity.ok(descarte);
+            }
+        }
     }
 }
